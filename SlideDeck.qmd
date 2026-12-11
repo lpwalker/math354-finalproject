@@ -1,8 +1,8 @@
 ---
-title: "Data Analysis Title"
-subtitle: "Subtitle"
-author: "First Last"
-date: "December 04, 2026"
+title: "Data Analysis Final Project"
+subtitle: "MATH 354"
+author: "Haiyu Zhu and Lauren Walker"
+date: "December 15, 2026"
 institute: "Colgate University"
 # Bibliography Details
 bibliography: bib.bib  # Name of bib file in the same folder 
