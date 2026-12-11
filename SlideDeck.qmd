@@ -46,11 +46,6 @@ execute:
   warning: false
   message: false
 ---
-  
-# Introduction
-
-## Introduction Slide
-* This is an introduction slide
 
 <!-- Some R code here to start up (needs to be on a slide...) -->
 ```{r}
@@ -90,6 +85,72 @@ knitr::knit_hooks$set(chunk = function(x, options) {
 })
 
 ```
+
+# Introduction
+
+## Background
+
+* Prior research on children's race–class stereotypes mostly uses a two-category, forced-choice task
+* Children match racial groups to one of two social classes (e.g., rich or poor)
+* Researchers are concerned whether the two-option format itself may inflate how strong the stereotypes appear
+
+## Study Design
+
+* Researchers at Colgate, Haverford, and the University of Virginia compared two formats:
+  * **Two-house condition:** low- or high-wealth house
+  * **Three-house condition:** adds a middle-wealth house
+* $n = 85$ children, randomly assigned to a condition
+* Each child matched White, Black, Asian, and Latinx target children to houses
+
+## Research Goals
+
+1. Are there race wealth stereotypes in each condition?
+2. Are the stereotypes lessened in the three-house condition?
+
+## Data {.smaller}
+
+* `ID`: child identifier
+* `Condition`: 2-House or 3-House
+* `TargetRace`: White, Black, Asian, or LatinX
+* `Placement`: Poor, Middle, or Rich house
+* `Age`: child's age
+* `HHIncome`: household income
+* `SubRace`: child's race
+* `SubGender`: child's gender
+* `Location`: Colgate or Haverford
+
+```{r}
+#| label: clean-data
+#| include: false
+dat <- read_csv("Lei26.csv")
+dat<- dat |>
+  dplyr::select(resp, SID, Condition, Age, HHIncome, Race, Gender, Location, t_race) |>
+  rename(Placement = resp,
+         ID = SID,
+         SubRace = Race,
+         SubGender = Gender,
+         TargetRace = t_race) |>
+  mutate(Condition = if_else(Condition=="1", "3-House", "2-House"), #0 is primed (2 houses)
+         Placement = snakecase::to_title_case(Placement),
+         SubGender = case_when(SubGender==1 ~ "Girl", 
+                               SubGender==0 ~ "Boy",
+                               TRUE ~ "Not Reported"),
+         SubRace = case_when(SubRace=="1" ~ "Black",
+                          SubRace=="2" ~ "White", 
+                          SubRace=="3" ~ "Asian", 
+                          SubRace=="4" ~ "LatinX",
+                          SubRace=="5" ~ "Other",
+                          SubRace==""  ~ "Not Reported",
+                          grepl(x=SubRace, pattern = ",") ~ "Multiple",
+                          TRUE         ~ NA),
+          HHIncome = as.numeric(stringr::str_replace(HHIncome, pattern = ",", ""))) |>
+  mutate(Condition = factor(Condition,levels=c("3-House","2-House")),
+         Placement = factor(Placement, levels = c("Poor","Middle","Rich")),
+         TargetRace = factor(TargetRace, levels=c("White","Black","LatinX","Asian")))
+```
+
+
+
 
 # Syntax Reminders
 
