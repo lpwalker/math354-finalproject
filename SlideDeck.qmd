@@ -149,8 +149,134 @@ dat<- dat |>
          TargetRace = factor(TargetRace, levels=c("White","Black","LatinX","Asian")))
 ```
 
+<!-- added this because the Not Reported data comes up as NA, not as intended -->
+
+```{r}
+dat <- read_csv("Lei26.csv")
+dat <- dat |>
+  dplyr::select(resp, SID, Condition, Age, HHIncome, Race, Gender, Location, t_race) |>
+  rename(Placement = resp,
+         ID = SID,
+         SubRace = Race,
+         SubGender = Gender,
+         TargetRace = t_race) |>
+  mutate(Condition = if_else(Condition == "1", "3-House", "2-House"), #0 is primed (2 houses)
+         Placement = snakecase::to_title_case(Placement),
+         SubGender = case_when(SubGender == 1 ~ "Girl",
+                               SubGender == 0 ~ "Boy",
+                               TRUE ~ "Not Reported"),
+         SubRace = case_when(is.na(SubRace) ~ "Not Reported",
+                             SubRace == "1" ~ "Black",
+                             SubRace == "2" ~ "White",
+                             SubRace == "3" ~ "Asian",
+                             SubRace == "4" ~ "LatinX",
+                             SubRace == "5" ~ "Other",
+                             grepl(x = SubRace, pattern = ",") ~ "Multiple",
+                             TRUE ~ NA),
+         HHIncome = as.numeric(stringr::str_remove_all(HHIncome, pattern = ","))) |>
+  mutate(Condition = factor(Condition, levels = c("3-House", "2-House")),
+         Placement = factor(Placement, levels = c("Poor", "Middle", "Rich")),
+         TargetRace = factor(TargetRace, levels = c("White", "Black", "LatinX", "Asian")))
+```
+
+# Summarizing the Data
+
+## Stacked Bar Chart
+
+```{r}
+#| echo: false
+#| fig-width: 9
+#| fig-height: 4.5
+#| fig-align: center
+dat |>
+  mutate(Condition = factor(Condition, levels = c("2-House", "3-House"))) |>
+  ggplot(aes(x = TargetRace, fill = Placement)) +
+  geom_bar(position = position_fill(reverse = TRUE), color = "black") +
+  scale_fill_grey(start = 0.9, end = 0.3) +
+  guides(fill = guide_legend(reverse = TRUE)) +
+  facet_wrap(~ Condition) +
+  labs(x = "Target Race", y = "Proportion of Placements") +
+  theme_bw()
+```
+
+* We can see changes by race as we move from 2-house to 3-house conditions.
 
 
+## Table
+
+::: {style="font-size: 0.55em; display: flex; justify-content: center;"}
+```{r}
+#| echo: false
+dat |>
+  count(Condition, TargetRace, Placement) |>
+  group_by(Condition, TargetRace) |>
+  mutate(Proportion = n / sum(n)) |>
+  ungroup() |>
+  dplyr::select(-n) |>
+  pivot_wider(names_from = Placement,
+              values_from = Proportion,
+              values_fill = 0) |>
+  mutate(Condition = factor(Condition, levels = c("2-House", "3-House"))) |>
+  arrange(Condition, TargetRace) |>
+  knitr::kable(digits = 3, align = "c")
+```
+:::
+
+# Assessing Random Assignment
+
+## Age and Income {.smaller}
+
+```{r}
+#| echo: true
+#| output: false
+kids <- dat |> distinct(ID, Condition, Age, HHIncome)
+
+age.test <- oneway.test(Age ~ Condition, data = kids)
+inc.test <- oneway.test(HHIncome ~ Condition, data = kids)
+```
+
+* **Welch's ANOVA** compares mean age (and income) across conditions without assuming equal variances, using one row per child
+
+::: {style="font-size: 0.8em;"}
+```{r}
+#| echo: false
+tibble(Variable = c("Age", "Household Income"),
+       F   = c(age.test$statistic, inc.test$statistic),
+       df1 = c(age.test$parameter[1], inc.test$parameter[1]),
+       df2 = c(age.test$parameter[2], inc.test$parameter[2]),
+       p   = c(age.test$p.value, inc.test$p.value)) |>
+  knitr::kable(digits = 3)
+```
+:::
+
+* We do not have statistically discernible evidence that age and income differ among conditions.
+
+
+## Race {.smaller}
+
+```{r}
+#| echo: true
+#| output: false
+kids <- dat |> distinct(ID, Condition, SubRace)
+race.tab <- table(kids$Condition, kids$SubRace)
+
+race.test <- fisher.test(race.tab)
+```
+
+* **Fisher's exact test** compares the race breakdown across conditions; it is exact, so it remains valid with the small counts in some race groups
+
+::: {style="font-size: 0.8em;"}
+```{r}
+#| echo: false
+as.data.frame.matrix(race.tab) |>
+  rownames_to_column("Condition") |>
+  mutate(Total = rowSums(across(-Condition))) |>
+  knitr::kable()
+```
+:::
+
+* Race does not discernibly differ between conditions
+* Fisher's test p-value: `r sprintf("%.3f", race.test$p.value)`
 
 # Syntax Reminders
 
