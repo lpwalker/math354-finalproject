@@ -1539,6 +1539,35 @@ Haiyu Zhu and Lauren Walker
 <li>The response differs by condition: 2 options with 50% chance level in the 2-House condition, and 3 options with 33% chance level in the 3-House condition, so the conditions are hard to compare in one model</li>
 <li>Each placement is categorical, so it would need a GLM (e.g., a Bernoulli/logit model), but that only works for two categories, and the 3-House condition has three.</li>
 </ul>
+</section>
+<section id="regression-model" class="slide level2 smaller">
+<h2>Regression Model</h2>
+<p><strong>Random intercept model</strong></p>
+<p>For child <span class="math inline">\(i\)</span> and observation <span class="math inline">\(j\)</span>:</p>
+<p><span class="math display">\[
+\begin{aligned}
+y_{ij} = {} &amp; (\beta_0 + \gamma_{0i}) + \beta_1\,\text{Cond}_i + \boldsymbol\beta_2\,\text{Race}_{ij} + \beta_3\,\text{Place}_{ij} \\
+&amp; + \boldsymbol\beta_4\,(\text{Cond}\times\text{Race}) + \beta_5\,(\text{Cond}\times\text{Place}) + \boldsymbol\beta_6\,(\text{Race}\times\text{Place}) \\
+&amp; + \boldsymbol\beta_7\,(\text{Cond}\times\text{Race}\times\text{Place}) + \beta_8\,\text{Age}_i + \beta_9\,\text{Location}_i + \epsilon_{ij}
+\end{aligned}
+\]</span></p>
+<ul>
+<li><span class="math inline">\(y_{ij}\)</span>: proportion of placements</li>
+<li><span class="math inline">\(\text{Cond}_i = 1\)</span> for 2-House</li>
+<li><span class="math inline">\(\text{Place}_{ij} = 1\)</span> for Rich</li>
+<li>Race has 3 indicators (reference: White)</li>
+</ul>
+<p></p>
+<p></p>
+</section>
+<section id="why-this-model" class="slide level2">
+<h2>Why This Model?</h2>
+<ul>
+<li><strong>Random intercept:</strong> each child contributes multiple observations (dependence), so each child gets their own intercept</li>
+<li><strong>Race <span class="math inline">\(\times\)</span> Placement:</strong> captures the stereotype (e.g., White targets placed in the Rich house more and the Poor house less than Black targets)</li>
+<li><strong>Condition <span class="math inline">\(\times\)</span> Race <span class="math inline">\(\times\)</span> Placement:</strong> lets the stereotype differ between conditions, which is the research question</li>
+<li><strong>Age and Location:</strong> included as controls</li>
+</ul>
 </section></section>
 <section>
 <section id="syntax-reminders" class="title-slide slide level1 center">

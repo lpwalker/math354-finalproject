@@ -283,6 +283,37 @@ as.data.frame.matrix(race.tab) |>
 * The response differs by condition: 2 options with 50% chance level in the 2-House condition, and 3 options with 33% chance level in the 3-House condition, so the conditions are hard to compare in one model
 * Each placement is categorical, so it would need a GLM (e.g., a Bernoulli/logit model), but that only works for two categories, and the 3-House condition has three.
 
+## Regression Model {.smaller}
+
+**Random intercept model** 
+
+For child $i$ and observation $j$:
+
+$$
+\begin{aligned}
+y_{ij} = {} & (\beta_0 + \gamma_{0i}) + \beta_1\,\text{Cond}_i + \boldsymbol\beta_2\,\text{Race}_{ij} + \beta_3\,\text{Place}_{ij} \\
+& + \boldsymbol\beta_4\,(\text{Cond}\times\text{Race}) + \beta_5\,(\text{Cond}\times\text{Place}) + \boldsymbol\beta_6\,(\text{Race}\times\text{Place}) \\
+& + \boldsymbol\beta_7\,(\text{Cond}\times\text{Race}\times\text{Place}) + \beta_8\,\text{Age}_i + \beta_9\,\text{Location}_i + \epsilon_{ij}
+\end{aligned}
+$$
+
+* $y_{ij}$: proportion of placements 
+* $\text{Cond}_i = 1$ for 2-House
+* $\text{Place}_{ij} = 1$ for Rich 
+* Race has 3 indicators (reference: White)
+
+```{r}
+#| eval: false
+lmer(Proportion ~ Condition * TargetRace * Placement + Age + Location + (1 | ID))
+```
+
+## Why This Model?
+
+* **Random intercept:** each child contributes multiple observations (dependence), so each child gets their own intercept
+* **Race $\times$ Placement:** captures the stereotype (e.g., White targets placed in the Rich house more and the Poor house less than Black targets)
+* **Condition $\times$ Race $\times$ Placement:** lets the stereotype differ between conditions, which is the research question
+* **Age and Location:** included as controls
+
 
 # Syntax Reminders
 
