@@ -278,6 +278,12 @@ as.data.frame.matrix(race.tab) |>
 * Race does not discernibly differ between conditions
 * Fisher's test p-value: `r sprintf("%.3f", race.test$p.value)`
 
+## Why Not Model Each Placement Directly?
+
+* The response differs by condition: 2 options with 50% chance level in the 2-House condition, and 3 options with 33% chance level in the 3-House condition, so the conditions are hard to compare in one model
+* Each placement is categorical, so it would need a GLM (e.g., a Bernoulli/logit model), but that only works for two categories, and the 3-House condition has three.
+
+
 # Syntax Reminders
 
 ## Citations
