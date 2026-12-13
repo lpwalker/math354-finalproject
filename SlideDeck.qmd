@@ -281,7 +281,7 @@ as.data.frame.matrix(race.tab) |>
 
 # Regression Analysis
 
-## Why Not Model Each Placement Directly?
+## Why Not Model Raw Placement?
 
 * The response differs by condition: 2 options with 50% chance level in the 2-House condition, and 3 options with 33% chance level in the 3-House condition, so the conditions are hard to compare in one model
 * Each placement is categorical, so it would need a GLM (e.g., a Bernoulli/logit model), but that only works for two categories, and the 3-House condition has three.
@@ -340,6 +340,13 @@ mod <- lmer(Proportion ~ Condition * TargetRace * Placement + Age + Location + (
 
 * The middle house only exists in the 3-House condition, keeping it would leave nothing to compare against in the 2-House condition and would distort the condition comparison
 * Poor and Rich exist in both conditions, so keeping only these lets us fit one model for both conditions
+
+## Potential Issues {.smaller}
+
+* **Independence:** Poor and Rich are negatively dependent (Rich = 1 − Poor in 2-House), a random intercept cannot capture this
+* **Linearity:** the dependent variable proportion is bonded between 0 and 1, but a linear model can predict outside this range especially when some values are exactly 0 or 1
+* **Normality:** each proportion comes from 6 placements, so it takes only 7 values (0, 1/6, …, 1), residuals are unlikely to be normal
+* **Unequal variance:** a proportion's variance depends on its mean, $p(1-p)$, so variability likely differs across conditions and target races
 
 
 # Syntax Reminders
