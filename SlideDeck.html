@@ -1532,6 +1532,11 @@ Haiyu Zhu and Lauren Walker
 <li>Race does not discernibly differ between conditions</li>
 <li>Fisher’s test p-value: 0.527</li>
 </ul>
+</section></section>
+<section>
+<section id="regression-analysis" class="title-slide slide level1 center">
+<h1>Regression Analysis</h1>
+
 </section>
 <section id="why-not-model-each-placement-directly" class="slide level2">
 <h2>Why Not Model Each Placement Directly?</h2>
@@ -1558,6 +1563,10 @@ y_{ij} = {} &amp; (\beta_0 + \gamma_{0i}) + \beta_1\,\text{Cond}_i + \boldsymbol
 <li>Race has 3 indicators (reference: White)</li>
 </ul>
 <p></p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href aria-label="1"></a>mod <span class="ot">&lt;-</span> <span class="fu">lmer</span>(Proportion <span class="sc">~</span> Condition <span class="sc">*</span> TargetRace <span class="sc">*</span> Placement <span class="sc">+</span> Age <span class="sc">+</span> Location <span class="sc">+</span> (<span class="dv">1</span> <span class="sc">|</span> ID),</span>
+<span id="cb3-2"><a href aria-label="2"></a>            <span class="at">data =</span> prop_dat)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
 <p></p>
 </section>
 <section id="why-this-model" class="slide level2">
@@ -1567,6 +1576,13 @@ y_{ij} = {} &amp; (\beta_0 + \gamma_{0i}) + \beta_1\,\text{Cond}_i + \boldsymbol
 <li><strong>Race <span class="math inline">\(\times\)</span> Placement:</strong> captures the stereotype (e.g., White targets placed in the Rich house more and the Poor house less than Black targets)</li>
 <li><strong>Condition <span class="math inline">\(\times\)</span> Race <span class="math inline">\(\times\)</span> Placement:</strong> lets the stereotype differ between conditions, which is the research question</li>
 <li><strong>Age and Location:</strong> included as controls</li>
+</ul>
+</section>
+<section id="why-remove-the-middle-house" class="slide level2">
+<h2>Why Remove the Middle House?</h2>
+<ul>
+<li>The middle house only exists in the 3-House condition, keeping it would leave nothing to compare against in the 2-House condition and would distort the condition comparison</li>
+<li>Poor and Rich exist in both conditions, so keeping only these lets us fit one model for both conditions</li>
 </ul>
 </section></section>
 <section>

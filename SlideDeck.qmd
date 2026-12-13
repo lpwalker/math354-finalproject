@@ -52,6 +52,7 @@ execute:
 #| label: load-packages
 #| echo: false
 library(tidyverse)
+library(lmerTest)
 ```
 
 <!-- Custome LaTeX codes -->
@@ -278,10 +279,28 @@ as.data.frame.matrix(race.tab) |>
 * Race does not discernibly differ between conditions
 * Fisher's test p-value: `r sprintf("%.3f", race.test$p.value)`
 
+# Regression Analysis
+
 ## Why Not Model Each Placement Directly?
 
 * The response differs by condition: 2 options with 50% chance level in the 2-House condition, and 3 options with 33% chance level in the 3-House condition, so the conditions are hard to compare in one model
 * Each placement is categorical, so it would need a GLM (e.g., a Bernoulli/logit model), but that only works for two categories, and the 3-House condition has three.
+
+
+```{r}
+#| label: prop-data
+#| include: false
+prop_dat <- dat |>
+  group_by(ID, Condition, Age, Location, SubRace, TargetRace) |>
+  summarize(Poor = mean(Placement == "Poor"),
+            Rich = mean(Placement == "Rich"),
+            .groups = "drop") |>
+  pivot_longer(c(Poor, Rich),
+               names_to = "Placement",
+               values_to = "Proportion") |>
+  mutate(Placement = factor(Placement, levels = c("Poor", "Rich")))
+```
+
 
 ## Regression Model {.smaller}
 
@@ -303,9 +322,12 @@ $$
 * Race has 3 indicators (reference: White)
 
 ```{r}
-#| eval: false
-lmer(Proportion ~ Condition * TargetRace * Placement + Age + Location + (1 | ID))
+#| label: fit-model
+#| echo: true
+mod <- lmer(Proportion ~ Condition * TargetRace * Placement + Age + Location + (1 | ID),
+            data = prop_dat)
 ```
+
 
 ## Why This Model?
 
@@ -313,6 +335,11 @@ lmer(Proportion ~ Condition * TargetRace * Placement + Age + Location + (1 | ID)
 * **Race $\times$ Placement:** captures the stereotype (e.g., White targets placed in the Rich house more and the Poor house less than Black targets)
 * **Condition $\times$ Race $\times$ Placement:** lets the stereotype differ between conditions, which is the research question
 * **Age and Location:** included as controls
+
+## Why Remove the Middle House?
+
+* The middle house only exists in the 3-House condition, keeping it would leave nothing to compare against in the 2-House condition and would distort the condition comparison
+* Poor and Rich exist in both conditions, so keeping only these lets us fit one model for both conditions
 
 
 # Syntax Reminders
