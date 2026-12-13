@@ -52,6 +52,7 @@ execute:
 #| label: load-packages
 #| echo: false
 library(tidyverse)
+library(lmerTest)
 ```
 
 <!-- Custome LaTeX codes -->
@@ -279,6 +280,76 @@ as.data.frame.matrix(race.tab) |>
 * Fisher's test p-value: `r sprintf("%.3f", race.test$p.value)`
 
 
+# Regression Analysis
+
+## Problems with Modeling the Initial Response 
+
+* The response is categorical (Poor, Middle, Rich) so we can't fit a linear regression.
+* The number of categories change from 2-house to 3-house, so conditions are hard to compare in one model.
+
+
+## Random Intercept Model {.smaller}
+
+```{r}
+#| include: false
+dat.prop <- dat |>
+  group_by(ID, Condition, Age, Location, SubRace, TargetRace) |>
+  dplyr::summarize(n_trials = n(),
+                   Poor   = mean(Placement == "Poor"),
+                   Middle = mean(Placement == "Middle"),
+                   Rich   = mean(Placement == "Rich"),
+                   .groups = "drop") |>
+  dplyr::select(-Middle) |>
+  pivot_longer(c(Poor, Rich),
+               values_to = "Proportion",
+               names_to = "Placement") |>
+  mutate(Placement = factor(Placement, levels = c("Poor", "Rich")))
+```
+
+```{r}
+#| echo: true
+library(lmerTest)
+
+mod <- lmer(Proportion ~ Condition * TargetRace * Placement + Age + Location + (1 | ID),
+            data = dat.prop)
+```
+
+For child $i$ and observation $j$:
+
+::: {style="font-size: 0.75em;"}
+$$
+\begin{aligned}
+\text{Proportion}_{ij} ={}& (\gamma_{0i} + \beta_0) + \beta_1\,\text{Condition}_{ij} + \beta_2\,\text{TargetRace}_{ij} + \beta_3\,\text{Placement}_{ij} \\
+&+ \beta_4\,(\text{Condition}\times\text{TargetRace})_{ij} + \beta_5\,(\text{Condition}\times\text{Placement})_{ij} \\
+&+ \beta_6\,(\text{TargetRace}\times\text{Placement})_{ij} + \beta_7\,(\text{Condition}\times\text{TargetRace}\times\text{Placement})_{ij} \\
+&+ \beta_8\,\text{Age}_{ij} + \beta_9\,\text{Location}_{ij} + \epsilon_{ij}
+\end{aligned}
+$$
+:::
+
+* Baselines: Condition = 3-House, TargetRace = White, Placement = Poor, Location = Colgate
+* Middle-house placements are removed
+* $n = 84$ children due to one child missing age
+
+
+## Why This Model?
+
+* **Random intercept:** each child contributes multiple observations (dependence), so each child gets their own intercept
+* **Race $\times$ Placement:** captures the stereotype (e.g., White targets placed in the Rich house more and the Poor house less than Black targets)
+* **Condition $\times$ Race $\times$ Placement:** lets the stereotype differ between conditions, which is the research question
+* **Age and Location:** included as controls
+
+## Why Remove the Middle House?
+
+* The middle house only exists in the 3-House condition, keeping it would leave nothing to compare against in the 2-House condition and would distort the condition comparison
+* Poor and Rich exist in both conditions, so keeping only these lets us fit one model for both conditions
+
+## Potential Issues {.smaller}
+
+* **Independence:** Poor and Rich are negatively dependent (Rich = 1 − Poor in 2-House), a random intercept cannot capture this
+* **Linearity:** the dependent variable proportion is bonded between 0 and 1, but a linear model can predict outside this range especially when some values are exactly 0 or 1
+* **Normality:** each proportion comes from 6 placements, so it takes only 7 values (0, 1/6, …, 1), residuals are unlikely to be normal
+* **Unequal variance:** a proportion's variance depends on its mean, $p(1-p)$, so variability likely differs across conditions and target races
 
 # Syntax Reminders
 
