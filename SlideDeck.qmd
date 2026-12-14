@@ -719,7 +719,7 @@ Rich ~ Condition * TargetRace + Age + Location + (1 | ID)
 
 ## Follow-up Analyses (3.3) {.smaller}
 
-* **Research question (a):** `emmeans` instead of `emtrends` (all predictors are categorical); added an overall interaction F-test, Tukey comparisons within each condition, and Holm-adjusted race-gap contrasts across conditions
+* **Research question (a):** `emmeans` instead of `emtrends` (all predictors are categorical); added an overall interaction F-test, Tukey comparisons within each condition, and Bonferroni-adjusted race-gap contrasts across conditions
 * **Middle house (c):** random intercept model on Middle proportions (3-House only), instead of Welch's ANOVA or a z-test, because each child contributes one proportion per target race (not independent)
 
 # Conclusions
