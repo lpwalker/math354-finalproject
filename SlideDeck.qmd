@@ -328,7 +328,19 @@ summary(mod)$coefficients |>
 # Check Conditions
 
 ## Random Intercepts are Gaussian
-* The variance on the random intercepts is 0, so no need to check. 
+* The variance on the random intercepts is 0, so no need to check.
+
+::: {style="font-size: 0.8em;"}
+```{r}
+#| echo: false
+as.data.frame(VarCorr(mod)) |>
+  dplyr::select(grp, vcov, sdcor) |>
+  mutate(grp = if_else(grp == "ID", "Child (Intercept)", grp)) |>
+  rename("Group" = "grp", "Variance" = "vcov", "Std. Dev." = "sdcor") |>
+  knitr::kable(digits = 4, align = "c")
+```
+:::
+
 
 ## Conditional Residuals {.smaller}
 
@@ -511,6 +523,8 @@ emmeans(mod, ~ TargetRace | Condition) |>
 ```
 :::
 
+* In the 2-house condition, White TargetRace has the largest rich placement proportion, and Black TargetRace has the lowest. In the 3-house condition, all of the rich placement proportions are lower and much closer together. 
+
 ## Overall Interaction Test {.smaller}
 
 ```{r}
@@ -566,12 +580,11 @@ race.cmp$contrasts |>
 emm.all <- emmeans(mod, ~ TargetRace * Condition)
 gap.cmp <- contrast(emm.all,
                     interaction = c("trt.vs.ctrl", "pairwise"),
-                    adjust = "holm")
+                    adjust = "bonferroni")
 ```
 
-* For each race, we compute its gap from White (Race − White) in each condition, then subtract: (3-House gap) − (2-House gap)
-* Gaps are negative (other races are placed in the Rich house less than White), so a **positive** value means the gap **shrinks** in 3-House, i.e., the stereotype is lessened
-* p-values are Holm-adjusted for the 3 comparisons
+* Gaps are negative (other races are placed in the Rich house less than White), so a positive value means the gap shrinks in 3-House, i.e., the stereotype is lessened
+* p-values are adjusted with Bonferroni correction for 3 tests.
 * Only the Black–White gap shrinks significantly (0.31 → 0.06, p=0.002)
 
 <div style="font-size: 0.7em;">
