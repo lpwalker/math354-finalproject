@@ -47,12 +47,14 @@ execute:
   message: false
 ---
 
-<!-- Some R code here to start up (needs to be on a slide...) -->
 ```{r}
 #| label: load-packages
 #| echo: false
 library(tidyverse)
 library(lmerTest)
+library(patchwork)
+library(DHARMa)
+library(emmeans)
 ```
 
 <!-- Custome LaTeX codes -->
@@ -105,7 +107,7 @@ knitr::knit_hooks$set(chunk = function(x, options) {
 
 ## Research Goals
 
-1. Are there race wealth stereotypes in each condition?
+1. Are there race-wealth stereotypes in each condition?
 2. Are the stereotypes lessened in the three-house condition?
 
 ## Data {.smaller}
@@ -170,9 +172,6 @@ dat |>
   theme_bw()
 ```
 
-* We can see changes by race as we move from 2-house to 3-house conditions.
-
-
 ## Table
 
 ::: {style="font-size: 0.55em; display: flex; justify-content: center;"}
@@ -220,7 +219,7 @@ tibble(Variable = c("Age", "Household Income"),
 ```
 :::
 
-* We do not have statistically discernible evidence that age and income differ among conditions.
+* We do not have statistically discernible evidence that age or income differ between conditions.
 
 
 ## Race {.smaller}
@@ -234,7 +233,7 @@ race.tab <- table(kids$Condition, kids$SubRace)
 race.test <- fisher.test(race.tab)
 ```
 
-* **Fisher's exact test** compares the race breakdown across conditions; it is exact, so it remains valid with the small counts in some race groups
+* **Fisher's exact test** compares the race breakdown across conditions and helpful for small counts within some race groups.
 
 ::: {style="font-size: 0.8em;"}
 ```{r}
@@ -255,7 +254,7 @@ as.data.frame.matrix(race.tab) |>
 ## Problems with Modeling the Initial Response 
 
 * The response is categorical (Poor, Middle, Rich) so we can't fit a linear regression.
-* The number of categories change from 2-house to 3-house, so conditions are hard to compare in one model.
+* The number of categories changes from 2-house to 3-house, so conditions are hard to compare in one model.
 
 
 ## Fitting the Model {.smaller}
@@ -270,8 +269,6 @@ dat.rich <- dat |>
 
 ```{r}
 #| echo: true
-library(lmerTest)
-
 mod <- lmer(Rich ~ Condition * TargetRace + Age + Location + (1 | ID),
             data = dat.rich)
 ```
@@ -304,10 +301,11 @@ $$
 
 ## Potential Issues {.smaller}
 
-* **Independence:** Poor and Rich are negatively dependent (Rich = 1 − Poor in 2-House), a random intercept cannot capture this
-* **Linearity:** the dependent variable proportion is bonded between 0 and 1, but a linear model can predict outside this range especially when some values are exactly 0 or 1
+* **Independence:** Poor and Rich are negatively dependent (Rich = 1 − Poor in 2-House), so we chose to only model Rich placements.
+* **Linearity:** the dependent variable proportion is bounded between 0 and 1, but a linear model can predict outside this range especially when some values are exactly 0 or 1
 * **Normality:** each proportion comes from 6 placements, so it takes only 7 values (0, 1/6, …, 1), residuals are unlikely to be normal
 * **Unequal variance:** a proportion's variance depends on its mean, $p(1-p)$, so variability likely differs across conditions and target races
+* **Singular Fit** if the variance of the random intercepts is 0, then a simpler model could do the same job. 
 
 ## Estimated Fixed Effects {.smaller}
 
@@ -324,7 +322,7 @@ summary(mod)$coefficients |>
 ```
 :::
 
-* Estimates are relative to the baselines: 3-House, White targets, and Colgate
+* Estimates are relative to the baselines of 3-House, White `TargetRace`, and Colgate
 * Marginal $R^2 =$ `r round(performance::model_performance(mod)$R2_marginal, 2)`: proportion of variance explained by the fixed effects
 
 # Check Conditions
@@ -338,7 +336,6 @@ summary(mod)$coefficients |>
 #| echo: false
 #| fig-width: 10
 #| fig-height: 4.5
-library(patchwork)
 source("plotResiduals.R")
 
 conditional.residuals <- resid(mod)
@@ -498,15 +495,13 @@ anova(mod) |>
 
 * Partial $\omega^2$ is the variance explained by each fixed term, with a bias correction
 
-# Post-hoc analysis
+# Post-hoc Analysis
 
 ## Estimated Marginal Means {.smaller}
 
 ::: {style="font-size: 0.7em;"}
 ```{r}
 #| echo: false
-library(emmeans)
-
 emmeans(mod, ~ TargetRace | Condition) |>
   as.data.frame() |>
   dplyr::select(Condition, TargetRace, emmean, SE, df, lower.CL, upper.CL) |>
@@ -547,7 +542,6 @@ aov.tab |>
 ```{r}
 #| echo: true
 #| output: false
-library(emmeans)
 race.cmp <- emmeans(mod, pairwise ~ TargetRace | Condition, adjust = "tukey")
 ```
 
@@ -595,43 +589,76 @@ gap.cmp |>
 
 </div>
 
-# Syntax Reminders
+## Ingroup Favoritism?
 
-## Citations
+* How could we modify or conduct a secondary analysis to determine if the difference in placements was due to ingroup favoritism rather than the difference in conditions?
+* We could create `SameRace` as another predictor to the model, 0 if different races, 1 if same race.
+* Our model would then adjust for simultaneous linear changes in whether the placement decision was ingroup or outgroup
 
-* **Inline citations:** We use @tidyverse to do all of our data wrangling and graphical displays.
-* **Parenthetical citations:** We use the `tidyverse` package to do all of our data wrangling and graphical displays [@tidyverse].
+## Ingroup Favoritism: Results {.smaller}
 
-## Figures
 ```{r}
-#| label: fig-scatter
-#| fig-cap: "This is a scatterplot of randomly generated data."
-#| fig-width: 8
-#| fig-height: 4
-#| fig-align: center
-set.seed(7272)
-dat <- tibble(x = rnorm(100)) |>
-  mutate(y = 3 + 2*x + rnorm(100))
+#| echo: false
+#| output: false
+dat.same <- dat |>
+  group_by(ID, Condition, Age, Location, SubRace, TargetRace) |>
+  dplyr::summarize(Rich = mean(Placement == "Rich"), .groups = "drop") |>
+  filter(!is.na(Age), SubRace != "Not Reported") |>
+  mutate(SameRace = as.numeric(SubRace == TargetRace))
 
-ggplot(data=dat) + 
-  geom_point(aes(x=x, y=y)) +
-  theme_bw()
+mod.same <- lmer(Rich ~ Condition * TargetRace + SameRace + Age + Location + (1 | ID),
+                 data = dat.same)
+mod.base <- update(mod.same, . ~ . - SameRace)
+lr.same  <- anova(mod.base, mod.same)
 ```
 
-## Tables and Figures
+<div style="font-size: 0.6em;">
 
-* **Labeling:** Give your code chunk a label starting with `fig-` or `tbl-` and add a caption using `#| fig-cap:` or `#| tbl-cap:`.
-* **Referencing:** Type `@fig-label` or `@tbl-label` in your text (e.g., "As shown in @fig-scatter, there is a positive relationship..."). Never hardcode "Figure 1" or "Table 2"!
-* All tables should be formatted (use `knitr::kable()`)
+```{r}
+summary(mod.same)$coefficients |>
+  as.data.frame() |>
+  rownames_to_column("Term") |>
+  rename("SE" = "Std. Error", "t" = "t value", "p" = "Pr(>|t|)") |>
+  knitr::kable(digits = 3, align = "c")
+```
 
-## Callout Boxes
-* You can highlight certain points using callout boxes:
+</div>
 
-:::{.callout-important title="Definition" icon=false}
-This part is really important or noteworthy.
-:::
+* There is no evidence that there is ingroup favoritism. The coefficient for `SameRace` is not statistically discernible from 0.
 
-# References
-## References{.allowframebreaks .scrollable}
-::: {#refs}
-:::
+## Middle-Wealth House Placements
+
+* Do the children use the middle-wealth placement differently across races? 
+* We can make a random intercept model that uses the middle placements from the 3-house condition as the response and see if `TargetRace` is a statistically discernible predictor, while adjusting for simultaneous linear changes in Age and Location.
+
+```{r}
+#| echo: false
+#| output: false
+dat.mid <- dat |>
+  filter(Condition == "3-House") |>
+  group_by(ID, Age, Location, TargetRace) |>
+  dplyr::summarize(Middle = mean(Placement == "Middle"), .groups = "drop") |>
+  filter(!is.na(Age))
+
+mod.mid <- lmer(Middle ~ TargetRace + Age + Location + (1 | ID), data = dat.mid)
+mid.aov <- anova(mod.mid)
+```
+
+## Middle-Wealth Placements: Results
+<div style="font-size: 0.7em;">
+
+```{r}
+mid.aov |>
+  as.data.frame() |>
+  rownames_to_column("Term") |>
+  rename("df1" = "NumDF", "df2" = "DenDF", "F" = "F value", "p" = "Pr(>F)") |>
+  dplyr::select(Term, df1, df2, F, p) |>
+  knitr::kable(digits = 3, align = "c")
+```
+
+</div>
+
+* The ANOVA F-test on the model tests 
+  * $H_0$: mean Middle-house use is the same across all four target races
+  * $H_a$: at least one differs.
+* We do not have statistically discernible evidence that Middle-wealth placement differs by target race. 
