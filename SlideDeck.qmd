@@ -120,36 +120,6 @@ knitr::knit_hooks$set(chunk = function(x, options) {
 * `SubGender`: child's gender
 * `Location`: Colgate or Haverford
 
-```{r}
-#| label: clean-data
-#| include: false
-dat <- read_csv("Lei26.csv")
-dat<- dat |>
-  dplyr::select(resp, SID, Condition, Age, HHIncome, Race, Gender, Location, t_race) |>
-  rename(Placement = resp,
-         ID = SID,
-         SubRace = Race,
-         SubGender = Gender,
-         TargetRace = t_race) |>
-  mutate(Condition = if_else(Condition=="1", "3-House", "2-House"), #0 is primed (2 houses)
-         Placement = snakecase::to_title_case(Placement),
-         SubGender = case_when(SubGender==1 ~ "Girl", 
-                               SubGender==0 ~ "Boy",
-                               TRUE ~ "Not Reported"),
-         SubRace = case_when(SubRace=="1" ~ "Black",
-                          SubRace=="2" ~ "White", 
-                          SubRace=="3" ~ "Asian", 
-                          SubRace=="4" ~ "LatinX",
-                          SubRace=="5" ~ "Other",
-                          SubRace==""  ~ "Not Reported",
-                          grepl(x=SubRace, pattern = ",") ~ "Multiple",
-                          TRUE         ~ NA),
-          HHIncome = as.numeric(stringr::str_replace(HHIncome, pattern = ",", ""))) |>
-  mutate(Condition = factor(Condition,levels=c("3-House","2-House")),
-         Placement = factor(Placement, levels = c("Poor","Middle","Rich")),
-         TargetRace = factor(TargetRace, levels=c("White","Black","LatinX","Asian")))
-```
-
 <!-- added this because the Not Reported data comes up as NA, not as intended -->
 
 ```{r}
@@ -288,30 +258,22 @@ as.data.frame.matrix(race.tab) |>
 * The number of categories change from 2-house to 3-house, so conditions are hard to compare in one model.
 
 
-## Random Intercept Model {.smaller}
+## Fitting the Model {.smaller}
 
 ```{r}
 #| include: false
-dat.prop <- dat |>
-  group_by(ID, Condition, Age, Location, SubRace, TargetRace) |>
-  dplyr::summarize(n_trials = n(),
-                   Poor   = mean(Placement == "Poor"),
-                   Middle = mean(Placement == "Middle"),
-                   Rich   = mean(Placement == "Rich"),
-                   .groups = "drop") |>
-  dplyr::select(-Middle) |>
-  pivot_longer(c(Poor, Rich),
-               values_to = "Proportion",
-               names_to = "Placement") |>
-  mutate(Placement = factor(Placement, levels = c("Poor", "Rich")))
+dat.rich <- dat |>
+  group_by(ID, Condition, Age, Location, TargetRace) |>
+  dplyr::summarize(Rich = mean(Placement == "Rich"), .groups = "drop") |>
+  filter(!is.na(Age))
 ```
 
 ```{r}
 #| echo: true
 library(lmerTest)
 
-mod <- lmer(Proportion ~ Condition * TargetRace * Placement + Age + Location + (1 | ID),
-            data = dat.prop)
+mod <- lmer(Rich ~ Condition * TargetRace + Age + Location + (1 | ID),
+            data = dat.rich)
 ```
 
 For child $i$ and observation $j$:
@@ -319,25 +281,21 @@ For child $i$ and observation $j$:
 ::: {style="font-size: 0.75em;"}
 $$
 \begin{aligned}
-\text{Proportion}_{ij} ={}& (\gamma_{0i} + \beta_0) + \beta_1\,\text{Condition}_{ij} + \beta_2\,\text{TargetRace}_{ij} + \beta_3\,\text{Placement}_{ij} \\
-&+ \beta_4\,(\text{Condition}\times\text{TargetRace})_{ij} + \beta_5\,(\text{Condition}\times\text{Placement})_{ij} \\
-&+ \beta_6\,(\text{TargetRace}\times\text{Placement})_{ij} + \beta_7\,(\text{Condition}\times\text{TargetRace}\times\text{Placement})_{ij} \\
-&+ \beta_8\,\text{Age}_{ij} + \beta_9\,\text{Location}_{ij} + \epsilon_{ij}
+\text{Rich}_{ij} ={}& (\gamma_{0i} + \beta_0) + \beta_1\,\text{Condition}_{ij} + \beta_2\,\text{TargetRace}_{ij} \\
+&+ \beta_3\,(\text{Condition}\times\text{TargetRace})_{ij} + \beta_4\,\text{Age}_{ij} + \beta_5\,\text{Location}_{ij} + \epsilon_{ij}
 \end{aligned}
 $$
 :::
 
-* Baselines: Condition = 3-House, TargetRace = White, Placement = Poor, Location = Colgate
-* Middle-house placements are removed
+* Baselines: Condition = 3-House, TargetRace = White, Location = Colgate
+* The response is each child's proportion of Rich-house placements for each target race
 * $n = 84$ children due to one child missing age
 
+## Why This Model? {.smaller}
 
-## Why This Model?
-
-* **Random intercept:** each child contributes multiple observations (dependence), so each child gets their own intercept
-* **Race $\times$ Placement:** captures the stereotype (e.g., White targets placed in the Rich house more and the Poor house less than Black targets)
-* **Condition $\times$ Race $\times$ Placement:** lets the stereotype differ between conditions, which is the research question
-* **Age and Location:** included as controls
+* **Random Intercept:** each child contributes 4 observations (one per target race), so a child's observations may be dependent
+* We chose to model the proportion of Rich placements, because modeling Rich or Poor gave the same information from the 2-house condition.  
+* Our random intercept model had 0 variance on the intercepts (singular fit), indicating a simpler model could perform the same job. We chose to stick with random intercept because it aligns with the experimental design more clearly. 
 
 ## Why Remove the Middle House?
 
@@ -350,6 +308,196 @@ $$
 * **Linearity:** the dependent variable proportion is bonded between 0 and 1, but a linear model can predict outside this range especially when some values are exactly 0 or 1
 * **Normality:** each proportion comes from 6 placements, so it takes only 7 values (0, 1/6, …, 1), residuals are unlikely to be normal
 * **Unequal variance:** a proportion's variance depends on its mean, $p(1-p)$, so variability likely differs across conditions and target races
+
+## Estimated Fixed Effects {.smaller}
+
+::: {style="font-size: 0.6em;"}
+```{r}
+#| echo: false
+summary(mod)$coefficients |>
+  as.data.frame() |>
+  rownames_to_column("Term") |>
+  rename("SE" = "Std. Error",
+         "t" = "t value",
+         "p" = "Pr(>|t|)") |>
+  knitr::kable(digits = 3)
+```
+:::
+
+* Estimates are relative to the baselines: 3-House, White targets, and Colgate
+* Marginal $R^2 =$ `r round(performance::model_performance(mod)$R2_marginal, 2)`: proportion of variance explained by the fixed effects
+
+# Check Conditions
+
+## Random Intercepts are Gaussian
+* The variance on the random intercepts is 0, so no need to check. 
+
+## Conditional Residuals {.smaller}
+
+```{r}
+#| echo: false
+#| fig-width: 10
+#| fig-height: 4.5
+library(patchwork)
+source("plotResiduals.R")
+
+conditional.residuals <- resid(mod)
+cr.qq <- histoqq(conditional.residuals)
+cr.resvsfit <- ggplot(data = tibble(cr = conditional.residuals / sigma(mod),
+                                    fitted = fitted(mod))) +
+  geom_point(aes(x = fitted, y = cr), shape = 1) +
+  geom_hline(yintercept = 0, color = "#CC79A7", linetype = "dashed", linewidth = 1) +
+  theme_bw() +
+  theme(aspect.ratio = 1) +
+  xlab("Fitted Values") +
+  ylab("Conditional Residuals")
+
+cr.qq + cr.resvsfit
+```
+
+## Marginal Residuals {.smaller}
+
+```{r}
+#| include: false
+margdat <- model.frame(mod) |>
+  mutate(y.hat = as.numeric(model.matrix(mod) %*% fixef(mod)),
+         r.marginal = Rich - y.hat)
+
+var.r <- sigma(mod)^2
+Sigma.gamma <- as.matrix(VarCorr(mod)$ID)
+subjects <- unique(margdat$ID)
+
+marg.res <- tibble(Subject = subjects, MD = NA_real_, p = NA_real_, z = NA_real_)
+
+for (i in seq_along(subjects)) {
+  curr.dat <- margdat |> filter(ID == subjects[i])
+  Zi <- rep(1, nrow(curr.dat))
+  Sigma.epsilon.i <- Zi %*% Sigma.gamma %*% t(Zi) + diag(var.r, nrow(curr.dat))
+  marg.res$MD[i] <- as.numeric(t(curr.dat$r.marginal) %*% solve(Sigma.epsilon.i) %*% curr.dat$r.marginal)
+  marg.res$p[i] <- pchisq(marg.res$MD[i], df = nrow(curr.dat), lower.tail = FALSE)
+  marg.res$z[i] <- qnorm(marg.res$p[i], lower.tail = FALSE)
+}
+```
+
+```{r}
+#| echo: false
+#| fig-width: 10
+#| fig-height: 4.5
+mr.qq <- histoqq(marg.res$z) + ggtitle("Marginal Residuals")
+mr.qq
+```
+
+* Mahalanobis distances converted to z-scores
+
+## Simulated Residuals {.smaller}
+
+```{r}
+#| echo: false
+#| fig-width: 6
+#| fig-height: 4.5
+#| fig-align: center
+mod.sim <- lmer(Rich ~ Condition * TargetRace + Age + Location + (1 | ID),
+                data = model.frame(mod))
+
+sim.res <- DHARMa::simulateResiduals(fittedModel = mod.sim)
+simdat <- data.frame(pred_rank = rank(sim.res$fittedPredictedResponse,
+                                      ties.method = "average") /
+                       length(sim.res$fittedPredictedResponse),
+                     residual = sim.res$scaledResiduals)
+
+ggplot(simdat, aes(x = pred_rank, y = residual)) +
+  geom_point(alpha = 0.3) +
+  geom_hline(yintercept = c(0.25, 0.5, 0.75),
+             linetype = "dashed", color = "grey30", linewidth = 0.5) +
+  geom_quantile(quantiles = c(0.25, 0.5, 0.75),
+                formula = y ~ poly(x, 2), color = "black", linewidth = 0.8) +
+  scale_x_continuous(limits = c(0, 1)) +
+  scale_y_continuous(limits = c(0, 1)) +
+  xlab("Rank-Transformed Model Predictions") +
+  ylab("Uniform Residuals") +
+  ggtitle("Simulated Residuals vs. Predicted") +
+  theme_bw()
+```
+
+* Residuals are simulated from the fitted model and compared with the observed data
+
+## Influential Observations {.smaller}
+
+```{r}
+#| echo: false
+#| fig-width: 10
+#| fig-height: 4
+d <- model.frame(mod) |>
+  mutate(obs = row_number(),
+         cook.d = as.numeric(cooks.distance(mod)),
+         resid = rstudent(mod))
+n <- nrow(d)
+
+cook.plot <- ggplot(d, aes(x = obs)) +
+  geom_segment(aes(xend = obs, y = 0, yend = cook.d)) +
+  geom_hline(yintercept = 3 / n, color = "#0072B2", linetype = "dotted", linewidth = 1) +
+  geom_hline(yintercept = 4 / n, color = "#D55E00", linetype = "dotted", linewidth = 1) +
+  geom_hline(yintercept = 0) +
+  theme_bw() +
+  xlab("Observation Number") +
+  ylab("Cook's Distance")
+
+stud.plot <- ggplot(d, aes(x = obs)) +
+  geom_segment(aes(xend = obs, y = 0, yend = resid)) +
+  geom_hline(yintercept = c(-2, 2), color = "#0072B2", linetype = "dotted", linewidth = 1) +
+  geom_hline(yintercept = c(-3, 3), color = "#D55E00", linetype = "dotted", linewidth = 1) +
+  geom_hline(yintercept = 0) +
+  theme_bw() +
+  xlab("Observation Number") +
+  ylab("Studentized Residual")
+
+cook.plot + stud.plot
+```
+
+## Multicollinearity {.smaller}
+
+```{r}
+#| echo: false
+car::vif(mod) |>
+  knitr::kable(digits = 3)
+```
+
+* right column indicates no strong linear relationships among the predictors
+
+## Model Effect Size {.smaller}
+
+```{r}
+#| echo: false
+mod.null <- update(mod, Rich ~ (1 | ID))
+
+km <- pbkrtest::KRmodcomp(mod, mod.null)
+omega <- effectsize::F_to_omega2(km$test["Ftest", "stat"],
+                                 df = km$test["Ftest", "ndf"],
+                                 df_error = km$test["Ftest", "ddf"])
+
+lr <- anova(mod.null, mod)
+lr.r2 <- 1 - exp(-lr$Chisq[2] / nobs(mod))
+
+tibble(Measure = c("Partial $\\omega^2$ (overall $F$ test)", "Likelihood-ratio $R^2$"),
+       Value = c(omega$Omega2_partial, lr.r2),
+       Interpretation = c(effectsize::interpret_omega_squared(omega$Omega2_partial, rules = "cohen1992"),
+                          effectsize::interpret_r2(lr.r2, rules = "cohen1988"))) |>
+  knitr::kable(digits = 3)
+```
+
+* Both compare the full model with an intercept-only model (with the same random intercept)
+
+## Predictor Effect Sizes {.smaller}
+
+```{r}
+#| echo: false
+anova(mod) |>
+  effectsize::omega_squared(partial = TRUE) |>
+  knitr::kable(digits = 3)
+```
+
+* Partial $\omega^2$ is the variance explained by each fixed term, with a bias correction
+* (your reading of the table)
 
 # Syntax Reminders
 
