@@ -302,7 +302,7 @@ $$
 ## Potential Issues {.smaller}
 
 * **Independence:** Poor and Rich are negatively dependent (Rich = 1 − Poor in 2-House), so we chose to only model Rich placements.
-* **Linearity:** the dependent variable proportion is bounded between 0 and 1, but a linear model can predict outside this range especially when some values are exactly 0 or 1
+* **Boundedness:** the dependent variable proportion is bounded between 0 and 1, but a linear model can predict outside this range especially when some values are exactly 0 or 1
 * **Normality:** each proportion comes from 6 placements, so it takes only 7 values (0, 1/6, …, 1), residuals are unlikely to be normal
 * **Unequal variance:** a proportion's variance depends on its mean, $p(1-p)$, so variability likely differs across conditions and target races
 * **Singular Fit** if the variance of the random intercepts is 0, then a simpler model could do the same job. 
