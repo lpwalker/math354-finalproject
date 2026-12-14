@@ -662,3 +662,5 @@ mid.aov |>
   * $H_0$: mean Middle-house use is the same across all four target races
   * $H_a$: at least one differs.
 * We do not have statistically discernible evidence that Middle-wealth placement differs by target race. 
+
+# Thank you!
