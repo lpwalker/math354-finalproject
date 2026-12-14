@@ -497,7 +497,103 @@ anova(mod) |>
 ```
 
 * Partial $\omega^2$ is the variance explained by each fixed term, with a bias correction
-* (your reading of the table)
+
+# Post-hoc analysis
+
+## Estimated Marginal Means {.smaller}
+
+::: {style="font-size: 0.7em;"}
+```{r}
+#| echo: false
+library(emmeans)
+
+emmeans(mod, ~ TargetRace | Condition) |>
+  as.data.frame() |>
+  dplyr::select(Condition, TargetRace, emmean, SE, df, lower.CL, upper.CL) |>
+  rename("Target Race" = "TargetRace",
+         "Estimated Mean Rich Proportion" = "emmean") |>
+  knitr::kable(digits = 3)
+```
+:::
+
+## Overall Interaction Test {.smaller}
+
+```{r}
+#| echo: true
+#| output: false
+aov.tab <- anova(mod)
+```
+
+- The `Condition:TargetRace` row tests all three interaction coefficients at once.
+- $H_0$: the differences between target races are the same in the 2-House and 3-House conditions.
+- $H_a$: the differences between target races are not the same in both conditions.
+
+<div style="font-size: 0.7em;">
+
+```{r}
+aov.tab |>
+  as.data.frame() |>
+  rownames_to_column("Term") |>
+  rename("Sum Sq" = "Sum Sq", "Mean Sq" = "Mean Sq",
+         "df1" = "NumDF", "df2" = "DenDF", "F" = "F value", "p" = "Pr(>F)") |>
+  knitr::kable(digits = 3, align = "c")
+```
+
+</div>
+
+
+## Race Comparisons Within Each Condition {.smaller}
+
+```{r}
+#| echo: true
+#| output: false
+library(emmeans)
+race.cmp <- emmeans(mod, pairwise ~ TargetRace | Condition, adjust = "tukey")
+```
+
+<div style="font-size: 0.6em;">
+
+```{r}
+race.cmp$contrasts |>
+  as.data.frame() |>
+  dplyr::select(Condition, contrast, estimate, SE, df, t.ratio, p.value) |>
+  rename("Comparison" = "contrast", "Difference" = "estimate",
+         "t" = "t.ratio", "p" = "p.value") |>
+  knitr::kable(digits = 3, align = "c")
+```
+
+</div>
+
+## Race Gaps Across Conditions {.smaller}
+
+```{r}
+#| echo: true
+#| output: false
+emm.all <- emmeans(mod, ~ TargetRace * Condition)
+gap.cmp <- contrast(emm.all,
+                    interaction = c("trt.vs.ctrl", "pairwise"),
+                    adjust = "holm")
+```
+
+- For each race, we take the gap from White in the 3-House condition and subtract the same gap in the 2-House condition.
+- A positive value means the gap is **larger in 3-House** than in 2-House. A negative value means it is **smaller in 3-House**, i.e., the stereotype is lessened.
+- p-values are Holm-adjusted for the 3 comparisons.
+
+<div style="font-size: 0.7em;">
+
+```{r}
+gap.cmp |>
+  as.data.frame() |>
+  dplyr::select(TargetRace_trt.vs.ctrl, Condition_pairwise,
+                estimate, SE, df, t.ratio, p.value) |>
+  rename("Race Gap" = "TargetRace_trt.vs.ctrl",
+         "Conditions" = "Condition_pairwise",
+         "Difference in Gaps" = "estimate",
+         "t" = "t.ratio", "p" = "p.value") |>
+  knitr::kable(digits = 3, align = "c")
+```
+
+</div>
 
 # Syntax Reminders
 
