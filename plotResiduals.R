@@ -1,4 +1,4 @@
-"~/Documents/haiyuzhuhz.github.io/MATH354/HW5/plotInfluence.R"histoqq <- function(data,
+histoqq <- function(data,
                     shadeDeviation = TRUE,
                     square = FALSE,
                     dist = "norm",
