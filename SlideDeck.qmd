@@ -296,8 +296,8 @@ $$
 
 ## Why Remove the Middle House?
 
-* The middle house only exists in the 3-House condition, keeping it would leave nothing to compare against in the 2-House condition and would distort the condition comparison
-* Poor and Rich exist in both conditions, so keeping only these lets us fit one model for both conditions
+* The middle house only exists in the 3-House condition, so there is nothing to compare it against in the 2-House condition
+* The Rich house exists in both conditions, so modeling the Rich proportion lets us fit one model for both conditions
 
 ## Potential Issues {.smaller}
 
@@ -569,9 +569,10 @@ gap.cmp <- contrast(emm.all,
                     adjust = "holm")
 ```
 
-- For each race, we take the gap from White in the 3-House condition and subtract the same gap in the 2-House condition.
-- A positive value means the gap is **larger in 3-House** than in 2-House. A negative value means it is **smaller in 3-House**, i.e., the stereotype is lessened.
-- p-values are Holm-adjusted for the 3 comparisons.
+* For each race, we compute its gap from White (Race − White) in each condition, then subtract: (3-House gap) − (2-House gap)
+* Gaps are negative (other races are placed in the Rich house less than White), so a **positive** value means the gap **shrinks** in 3-House, i.e., the stereotype is lessened
+* p-values are Holm-adjusted for the 3 comparisons
+* Only the Black–White gap shrinks significantly (0.31 → 0.06, p=0.002)
 
 <div style="font-size: 0.7em;">
 
@@ -591,7 +592,7 @@ gap.cmp |>
 
 ## Ingroup Favoritism?
 
-* How could we modify or conduct a secondary analysis to determine if the difference in placements was due to ingroup favoritism rather than the difference in conditions?
+* How could we modify or conduct a secondary analysis to determine if the difference in placements was due to ingroup favoritism rather than societal stereotypes?
 * We could create `SameRace` as another predictor to the model, 0 if different races, 1 if same race.
 * Our model would then adjust for simultaneous linear changes in whether the placement decision was ingroup or outgroup
 
@@ -663,5 +664,61 @@ mid.aov |>
   * $H_a$: at least one differs.
 * We do not have statistically discernible evidence that Middle-wealth placement differs by target race. 
 
+# Major Changes
+
+## Data Summary and Random Assignment {.smaller}
+
+**Data summary**
+
+* Stacked bar chart of placements by target race and condition, plus a table of placement proportions
+
+**Random assignment (3.1)**
+
+* **Age and income:** Welch's ANOVA on one row per child, instead of a one-sample t-test or regular ANOVA, since variances may differ between conditions
+* **Race:** Fisher's exact test, instead of a z-test or pie chart, since several race groups have very small counts
+
+## Response and Model (3.2) {.smaller}
+
+|  | Planned | Final |
+|---|---|---|
+| Response | Poor and Rich proportions | Rich proportion only |
+| Rows per child | 8 | 4 |
+| Key interaction | Condition × TargetRace × Placement | Condition × TargetRace |
+
+* **Why:** in the 2-House condition, Poor = 1 − Rich, so modeling both repeats the same information and creates dependence the random intercept cannot capture
+
+## Final Model {.smaller}
+
+```{.r}
+Rich ~ Condition * TargetRace + Age + Location + (1 | ID)
+```
+
+* One child with missing age is dropped ($n = 84$)
+* The random intercept variance is still 0 (singular fit), but we keep it because it matches the repeated-measures design
+* Dropped Income, SubRace, Condition × Location (from Lauren's version) and Poisson / no interaction (from Haiyu's version)
+
+## Conditions and Effect Sizes {.smaller}
+
+* **Planned:** list possible condition issues (unequal variance, influential points, collinearity)
+* **Final:** checked conditional, marginal, and simulated (DHARMa) residuals, Cook's distance, studentized residuals, and VIF
+* Added **singular fit** as a model issue: random intercept variance is 0
+* **New:** effect sizes (marginal $R^2$, partial $\omega^2$ for the model and each term)
+
+## Follow-up Analyses (3.3) {.smaller}
+
+* **Research question (a):** `emmeans` instead of `emtrends` (all predictors are categorical); added an overall interaction F-test, Tukey comparisons within each condition, and Holm-adjusted race-gap contrasts across conditions
+* **Middle house (c):** random intercept model on Middle proportions (3-House only), instead of Welch's ANOVA or a z-test, because each child contributes one proportion per target race (not independent)
+
+# Conclusions
+
+## Answering the Research Questions {.smaller}
+
+1. **Are there race–wealth stereotypes in each condition?**
+   * 2-House: yes. White targets are placed in the Rich house most and Black targets least (gap = 0.31, $p < 0.001$)
+   * 3-House: no race differences are statistically discernible
+2. **Are the stereotypes lessened in the 3-House condition?**
+   * Yes for Black targets: the White–Black gap shrinks from 0.31 to 0.06 ($p = 0.002$)
+   * LatinX and Asian gaps also shrink, but not significantly
+* No evidence of ingroup favoritism, and middle-house use does not differ by target race
 
 # Thank you!
