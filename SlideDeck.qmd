@@ -682,7 +682,7 @@ mid.aov |>
 ## Data Summary
 
 * **Change:** stacked bar chart and table of placement proportions, instead of a boxplot or a table of counts
-  * *Why:* placements are categorical, so proportions within each target race show the pattern directly, and they are comparable even though the groups differ in size (45 vs. 40)
+  * *Why:* placements are categorical, so proportions within each target race show the pattern directly
 
 
 ## Random Assignment (3.1) {.smaller}
@@ -712,13 +712,13 @@ Rich ~ Condition * TargetRace + Age + Location + (1 | ID)
 
 * **Kept the random intercept**
   * *Why:* each child contributes 4 observations, so the model should reflect the repeated-measures design
-* **Dropped** Income, SubRace, Condition × Location, the Poisson model, and the model without interactions
-  * *Why:* only Age and Location were required controls; Income has 13 missing values; SubRace is used in the ingroup analysis; Condition × Location is not the research question; Poisson is for unbounded counts, not proportions; the interaction is needed so the effect of condition can vary by race
+* **Dropped** Income, SubRace, Condition × Location, the Poisson model
+  * *Why:* only Age and Location were required controls; Condition × Location is not the research question; Poisson is for unbounded counts, not proportions
 
 ## Conditions and Effect Sizes {.smaller}
 
-* **Change:** checked conditional, marginal, and simulated (DHARMa) residuals, Cook's distance, studentized residuals, and VIF
-  * *Why:* a mixed model has two kinds of residuals; because the response is bounded and discrete, standard residual plots are hard to judge, while simulated residuals should be uniform for any response type if the model fits
+* **Change:** checked conditional, marginal, and simulated (DHARMa) residuals
+  * *Why:* a mixed model has two kinds of residuals; because the response is bounded and discrete, standard residual plots are hard to judge
 * **Change:** added singular fit as a model issue
   * *Why:* these checks showed the random intercept variance is 0, which affects how we interpret the random effect
 * **New:** effect sizes (marginal $R^2$, partial $\omega^2$)
@@ -727,19 +727,15 @@ Rich ~ Condition * TargetRace + Age + Location + (1 | ID)
 ## Follow-up Analyses: Research Question (3.3a) {.smaller}
 
 * **Change:** `emmeans` instead of `emtrends`
-  * *Why:* all key predictors are categorical, so we compare group means; `emtrends` compares slopes of continuous predictors
-* **Change:** overall interaction F-test before individual comparisons
-  * *Why:* it tests all three interaction coefficients at once instead of judging them one by one
+  * *Why:* all key predictors are categorical, so we compare group means
 * **Change:** Tukey comparisons within each condition, and Bonferroni-adjusted race-gap contrasts across conditions
   * *Why:* Tukey comparisons answer whether stereotypes exist in each condition; the gap contrasts directly test whether the stereotype shrinks; both adjust for multiple comparisons
 
-## Follow-up Analyses: Ingroup and Middle House (3.3b–c) {.smaller}
+## Follow-up Analyses: Middle House (3.3c) {.smaller}
 
-* **Ingroup favoritism (b):** added a `SameRace` indicator, instead of an unspecified interaction term
-  * *Why:* it tests ingroup favoritism directly; if race differences remain after controlling for it, placements reflect stereotypes rather than favoring one's own group
 * **Middle house (c):** random intercept model on Middle proportions (3-House only), instead of Welch's ANOVA or a z-test
   * *Why:* each child contributes a proportion for all four target races, so observations are not independent; a z-test compares only two proportions; here the random intercept matters because children differ a lot in how often they use the middle house
-  
+
 # Conclusions
 
 ## Answering the Research Questions {.smaller}
