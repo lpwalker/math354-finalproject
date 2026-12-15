@@ -733,8 +733,8 @@ Rich ~ Condition * TargetRace + Age + Location + (1 | ID)
 
 ## Follow-up Analyses: Middle House (3.3c) {.smaller}
 
-* **Middle house (c):** random intercept model on Middle proportions (3-House only), instead of Welch's ANOVA or a z-test
-  * *Why:* each child contributes a proportion for all four target races, so observations are not independent; a z-test compares only two proportions
+* **Middle house (c):** random intercept model on Middle proportions (3-House only), instead of Welch's ANOVA or a two-proportion z-test
+  * *Why:* a z-test compares only two proportions at a time and treats every placement as independent, but each child makes 24 placements and contributes a proportion for all four target races; the random intercept handles this dependence, and the F-test compares all four races at once
 
 # Conclusions
 
